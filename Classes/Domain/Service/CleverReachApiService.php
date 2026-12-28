@@ -378,6 +378,33 @@ class CleverReachApiService
 
 
     /**
+     * Extract a human-readable message from a decoded error response.
+     *
+     * The API does not always use the same shape: "error" may be a plain
+     * string (e.g. for invalid credentials) or an array with a "message"
+     * key. Accessing ['error']['message'] unconditionally throws a
+     * TypeError when "error" is a string (see issue #18).
+     *
+     * @param mixed $decodedResponse result of json_decode(..., true)
+     */
+    public static function extractErrorMessage($decodedResponse): string
+    {
+        if (!is_array($decodedResponse) || !isset($decodedResponse['error'])) {
+            return 'No error message given';
+        }
+
+        $error = $decodedResponse['error'];
+        if (is_string($error) && $error !== '') {
+            return $error;
+        }
+        if (is_array($error) && isset($error['message']) && is_string($error['message']) && $error['message'] !== '') {
+            return $error['message'];
+        }
+
+        return 'No error message given';
+    }
+
+    /**
      * General method to fire API-Requests
      *
      * @param string $method HTTP method (GET/POST/PUT...)
@@ -414,7 +441,7 @@ class CleverReachApiService
             return $decodedResponse;
         }
 
-        $errorMessage = isset($decodedResponse['error']) ? $decodedResponse['error']['message'] : 'No error message given';
+        $errorMessage = self::extractErrorMessage($decodedResponse);
 
 
         if ($response->getStatusCode() === 404) {
